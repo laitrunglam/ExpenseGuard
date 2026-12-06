@@ -1,0 +1,6 @@
+.env
+data/custom_rules.json
+data/gemini_cache.json
+data/expenseguard.db
+__pycache__/
+*.pyc
