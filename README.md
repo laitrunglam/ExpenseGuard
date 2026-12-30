@@ -2,6 +2,8 @@
 
 **ExpenseGuard** là nền tảng phân tích chi phí, kiểm soát ngân sách, bảo vệ lá chắn thuế TNDN (20%), phát hiện gian lận nội bộ và mô phỏng dòng tiền dành cho doanh nghiệp vừa và nhỏ (**SME**) tại Việt Nam. Hệ thống kết hợp **Deterministic Rule Engine**, **Google Gemini 2.5 Flash (Batch JSON + Vision OCR)** và **Thuật toán Kiểm toán Thuế – Tài chính** với cơ chế con người kiểm soát (**Human-in-the-Loop**).
 
+- **Trải nghiệm trực tuyến (Live Web App 24/7):** https://expenseguard-sme.streamlit.app/
+
 ---
 
 ## Tính năng nổi bật
