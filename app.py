@@ -18,7 +18,7 @@ import parsers as _par_mod
 import exporter as _exp_mod
 import advanced_analytics as _adv_mod
 
-_APP_MODULE_REV = "2026.12.30.v2"
+_APP_MODULE_REV = "2026.12.30.v3"
 for _mod in (_engine_mod, _db_mod, _par_mod, _exp_mod, _adv_mod):
     if getattr(_mod, "_LOADED_REV", None) != _APP_MODULE_REV:
         importlib.reload(_mod)
@@ -175,6 +175,7 @@ def render_6row_explainer_html() -> str:
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DATA = os.path.join(BASE_DIR, "data", "chi_phi_mau.xlsx")
+FNB_DATA = os.path.join(BASE_DIR, "data", "chi_phi_thang_12_FNB.xlsx")
 SAMPLE_PDF = os.path.join(BASE_DIR, "data", "bang_ke_chi_phi_T12.pdf")
 SAMPLE_IMG = os.path.join(BASE_DIR, "data", "hoa_don_tiep_khach_mau.png")
 XML_SAMPLE_DIR = os.path.join(BASE_DIR, "data", "xml_mau")
@@ -971,7 +972,7 @@ if st.session_state.get("show_upload_panel", False):
         unsafe_allow_html=True,
     )
     st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
-    dl_c, try0_c, try1_c, try2_c, try3_c = st.columns(5)
+    dl_c, try0_c, try1_c, tryf_c, try2_c, try3_c = st.columns(6)
     with dl_c:
         st.download_button(
             "Tải File Excel Mẫu",
@@ -989,14 +990,36 @@ if st.session_state.get("show_upload_panel", False):
             st.rerun()
     with try1_c:
         if os.path.exists(DEFAULT_DATA) and st.button("Thử Bộ 100 dòng SME", use_container_width=True):
-            d_tx = pd.read_excel(DEFAULT_DATA, sheet_name="Giao_Dich_Chi")
-            d_b = pd.read_excel(DEFAULT_DATA, sheet_name="Ngan_Sach")
-            out_n, b_n = process_expenses(d_tx, d_b, conf_thresh, high_val, gemini_api_key=API_KEY, custom_rules_override=get_user_rules(user_id))
-            rid = save_report(
-                user_id, "Bộ mẫu chuẩn SME (100 GD)", "chi_phi_mau.xlsx",
-                float(out_n[~out_n["Is_Excluded"]]["So_Tien"].sum()), float(b_n["Han_Muc_VND"].sum()),
-                "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
-            )
+            existing_100 = next((r for r in list_user_reports(user_id) if r.get("file_name") == "chi_phi_mau.xlsx"), None)
+            if existing_100:
+                rid = int(existing_100["id"])
+            else:
+                d_tx = pd.read_excel(DEFAULT_DATA, sheet_name="Giao_Dich_Chi")
+                d_b = pd.read_excel(DEFAULT_DATA, sheet_name="Ngan_Sach")
+                out_n, b_n = process_expenses(d_tx, d_b, conf_thresh, high_val, gemini_api_key=API_KEY, custom_rules_override=get_user_rules(user_id))
+                rid = save_report(
+                    user_id, "Bộ mẫu chuẩn SME (100 GD)", "chi_phi_mau.xlsx",
+                    float(out_n[~out_n["Is_Excluded"]]["So_Tien"].sum()), float(b_n["Han_Muc_VND"].sum()),
+                    "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+                )
+            st.session_state["active_report_id"] = rid
+            st.session_state["show_upload_panel"] = False
+            st.session_state["nav_step"] = 1
+            st.rerun()
+    with tryf_c:
+        if os.path.exists(FNB_DATA) and st.button("Thử Quán F&B (12 dòng)", use_container_width=True):
+            existing_f = next((r for r in list_user_reports(user_id) if r.get("file_name") == "chi_phi_thang_12_FNB.xlsx"), None)
+            if existing_f:
+                rid = int(existing_f["id"])
+            else:
+                with open(FNB_DATA, "rb") as f:
+                    d_tx, d_b = parse_excel_or_csv(f.read(), "chi_phi_thang_12_FNB.xlsx", DEFAULT_DATA)
+                out_n, b_n = process_expenses(d_tx, d_b, conf_thresh, high_val, gemini_api_key=API_KEY, custom_rules_override=get_user_rules(user_id))
+                rid = save_report(
+                    user_id, "Quán F&B tháng 12 (12 GD)", "chi_phi_thang_12_FNB.xlsx",
+                    float(out_n[~out_n["Is_Excluded"]]["So_Tien"].sum()), float(b_n["Han_Muc_VND"].sum()),
+                    "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+                )
             st.session_state["active_report_id"] = rid
             st.session_state["show_upload_panel"] = False
             st.session_state["nav_step"] = 1
@@ -1413,12 +1436,23 @@ if cur_step == 1:
         r100 = alt.Chart(pd.DataFrame({"x": [100]})).mark_rule(color="#DC2626", strokeDash=[6, 4], strokeWidth=2).encode(x="x:Q")
         st.altair_chart((bars + txt + r80 + r100).properties(height=max(260, len(prog_df) * 44)), use_container_width=True)
 
-    # Cảnh báo giao dịch vọt cao bất thường (nếu có)
+    # Cảnh báo giao dịch vọt cao bất thường (tính riêng cho từng sổ báo cáo)
     anom = df_out[df_out["Anomaly"]][["Ngay", "Ma_GD", "So_Tien", "Noi_Dung_CK", "Nguoi_Chi", "Ly_Do_Anomaly"]]
+    st.markdown('<div class="sec-h">Lần quẹt tiền cao vọt bất thường cần hỏi lại nhân viên</div>', unsafe_allow_html=True)
+    st.caption(
+        "Máy bỏ qua Lương & Thuê nhà cố định, chỉ soi các khoản chi linh hoạt (quảng cáo, thuê ngoài, tiếp khách...) theo 2 luật: "
+        "(1) cao gấp từ 2,5 lần mức chi thường ngày của chính giỏ đó; hoặc (2) chỉ 1 lần chi đã ngốn từ 70% trần ngân sách cả tháng của giỏ."
+    )
     if not anom.empty:
-        st.markdown('<div class="sec-h">Lần quẹt tiền cao vọt bất thường cần hỏi lại nhân viên</div>', unsafe_allow_html=True)
-        st.caption("Máy tự động bỏ qua tiền Lương & Thuê nhà cố định; chỉ bắt những lần tiêu quảng cáo, thuê ngoài... cao gấp từ 2,5 lần mức bình thường.")
         render_table(anom, max_height=240)
+    else:
+        st.markdown(
+            f'<div class="takeaway-box ok"><b>Sổ "{_html.escape(active_rep["title"])}" không có lần quẹt tiền nào bất thường.</b> '
+            + ("Sổ này chưa đặt trần ngân sách nên máy mới chỉ so được theo luật (1); đặt trần ở khung phía trên để máy soi kỹ hơn."
+               if total_budget <= 0 else "Tất cả các khoản chi linh hoạt đều nằm trong mức bình thường.")
+            + "</div>",
+            unsafe_allow_html=True,
+        )
 
     # Thu gọn các bảng số liệu chi tiết dành cho kế toán để màn hình không bị rối
     with st.expander("Xem thêm bảng con số chi tiết của toàn bộ 10 giỏ chi tiêu (Dành cho Kế toán)", expanded=False):

@@ -397,9 +397,18 @@ def process_expenses(
 
     df_out = pd.DataFrame(results)
 
-    # Layer 3A: Anomaly Detection (>= 2.5x category median for Variable Costs with >= 3 valid tx)
+    # Layer 3A: Anomaly Detection – 2 luật bổ trợ nhau để chạy đúng cho cả file lớn lẫn file nhỏ
+    #   Luật 1 (đủ lịch sử): Biến phí >= 2.5x trung vị của chính giỏ đó (giỏ có >= 3 giao dịch hợp lệ)
+    #   Luật 2 (file ít dòng): 1 lần chi biến phí >= 70% trần ngân sách cả tháng của giỏ đó (và >= 5 triệu)
     valid_mask = ~df_out["Is_Excluded"]
     cat_stats = df_out[valid_mask].groupby("Ma_Nhom")["So_Tien"].agg(["median", "count"])
+    budget_map: Dict[str, float] = {}
+    if df_budget is not None and not df_budget.empty and "Ma_Nhom" in df_budget.columns:
+        for _, br in df_budget.iterrows():
+            try:
+                budget_map[str(br["Ma_Nhom"])] = float(br.get("Han_Muc_VND", 0) or 0)
+            except (TypeError, ValueError):
+                budget_map[str(br["Ma_Nhom"])] = 0.0
     anomalies = []
     anomaly_reasons = []
     for _, r in df_out.iterrows():
@@ -408,13 +417,23 @@ def process_expenses(
             anomaly_reasons.append("")
             continue
         c = r["Ma_Nhom"]
+        amt = float(r["So_Tien"])
         if c in cat_stats.index and cat_stats.loc[c, "count"] >= 3:
             med = cat_stats.loc[c, "median"]
-            if med > 0 and r["So_Tien"] >= 2.5 * med:
+            if med > 0 and amt >= 2.5 * med:
                 anomalies.append(True)
-                ratio = round(r["So_Tien"] / med, 1)
-                anomaly_reasons.append(f"Biến phí cao gấp {ratio}x trung vị nhóm ({med:,.0f} đ)")
+                ratio = f"{amt / med:.1f}".replace(".", ",")
+                anomaly_reasons.append(
+                    f"Cao gấp {ratio} lần mức chi thường ngày của giỏ này (thường chỉ {f'{med:,.0f}'.replace(',', '.')} đ/lần)"
+                )
                 continue
+        cap = budget_map.get(str(c), 0.0)
+        if cap > 0 and amt >= 5_000_000 and amt >= 0.7 * cap:
+            anomalies.append(True)
+            anomaly_reasons.append(
+                f"1 lần chi đã ngốn {amt / cap * 100:.0f}% trần ngân sách cả tháng của giỏ này ({cap:,.0f} đ)".replace(",", ".")
+            )
+            continue
         anomalies.append(False)
         anomaly_reasons.append("")
 
