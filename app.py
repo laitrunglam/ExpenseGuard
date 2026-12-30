@@ -18,7 +18,7 @@ import parsers as _par_mod
 import exporter as _exp_mod
 import advanced_analytics as _adv_mod
 
-_APP_MODULE_REV = "2026.12.30.v3"
+_APP_MODULE_REV = "2026.12.30.v4"
 for _mod in (_engine_mod, _db_mod, _par_mod, _exp_mod, _adv_mod):
     if getattr(_mod, "_LOADED_REV", None) != _APP_MODULE_REV:
         importlib.reload(_mod)
@@ -38,7 +38,9 @@ from advanced_analytics import (
 from db import (
     append_chat_message,
     authenticate_user,
+    change_password,
     clear_user_rules,
+    create_guest_user,
     delete_report,
     generate_otp,
     get_chat_messages,
@@ -46,6 +48,7 @@ from db import (
     get_user_by_email,
     get_user_rules,
     init_db,
+    is_guest_email,
     is_online_db,
     list_user_reports,
     register_user,
@@ -636,24 +639,59 @@ def go_to_step(step_idx: int):
     st.rerun()
 
 
+def seed_sample_reports(uid: int):
+    """Tài khoản mới (hoặc khách dùng thử) có sẵn 3 bộ mẫu để bấm thử ngay. Trả về id sổ 100 dòng."""
+    flagship_id = None
+    if os.path.exists(FNB_DATA):
+        with open(FNB_DATA, "rb") as f:
+            d_tx, d_b = parse_excel_or_csv(f.read(), "chi_phi_thang_12_FNB.xlsx", DEFAULT_DATA)
+        save_report(
+            uid, "Quán F&B tháng 12 (12 GD)", "chi_phi_thang_12_FNB.xlsx",
+            float(d_tx["So_Tien"].sum()), float(d_b["Han_Muc_VND"].sum()),
+            "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+        )
+    if os.path.exists(DEFAULT_DATA):
+        d_tx = pd.read_excel(DEFAULT_DATA, sheet_name="Giao_Dich_Chi")
+        d_b = pd.read_excel(DEFAULT_DATA, sheet_name="Ngan_Sach")
+        flagship_id = save_report(
+            uid, "Công ty mẫu SME (100 GD)", "chi_phi_mau.xlsx",
+            float(d_tx["So_Tien"].sum()), float(d_b["Han_Muc_VND"].sum()),
+            "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+        )
+    ensure_mini_6row_report(uid)
+    return flagship_id
+
+
 def ensure_mini_6row_report(uid: int) -> int:
     reps = list_user_reports(uid)
     found = next((r for r in reps if r.get("file_name") == "vi_du_6_dong.xlsx"), None)
     if found:
         return int(found["id"])
     d_tx, d_b = build_mini_6row_dataset()
-    out_m, b_m = process_expenses(d_tx, d_b, gemini_api_key=API_KEY)
     return save_report(
         user_id=uid,
         title="Ví dụ siêu gọn (6 dòng – Hiểu ngay)",
         file_name="vi_du_6_dong.xlsx",
-        total_actual=float(out_m[~out_m["Is_Excluded"]]["So_Tien"].sum()),
-        total_budget=float(b_m["Han_Muc_VND"].sum()),
+        total_actual=float(d_tx["So_Tien"].sum()),
+        total_budget=float(d_b["Han_Muc_VND"].sum()),
         status="Tạm tính",
         tx_records=d_tx.to_dict("records"),
         budget_records=d_b.to_dict("records"),
         overrides={},
     )
+
+
+def start_guest_session(open_mini: bool):
+    guest = create_guest_user()
+    if not guest:
+        st.error("Tạm thời chưa tạo được phiên dùng thử, bạn thử lại sau vài giây nhé.")
+        return
+    st.session_state["user"] = guest
+    st.session_state["open_mini_6"] = open_mini
+    st.session_state["prefer_flagship_100"] = not open_mini
+    st.session_state["show_story6_banner"] = open_mini
+    st.session_state["nav_step"] = 1
+    st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -678,22 +716,11 @@ def render_auth_screen():
         d_c1, d_c2 = st.columns(2)
         with d_c1:
             if st.button("Người mới? Xem Ví dụ siêu gọn 6 dòng (Hiểu hết trong 30 giây)", type="primary", use_container_width=True):
-                success, _, demo_user = authenticate_user("laitrunglamjr@gmail.com", "123456")
-                if success and demo_user:
-                    st.session_state["user"] = demo_user
-                    st.session_state["open_mini_6"] = True
-                    st.session_state["show_story6_banner"] = True
-                    st.session_state["nav_step"] = 1
-                    st.rerun()
+                start_guest_session(open_mini=True)
         with d_c2:
             if st.button("Xem Dữ liệu Mẫu Công ty 100 giao dịch (Đầy đủ biểu đồ)", use_container_width=True):
-                success, _, demo_user = authenticate_user("laitrunglamjr@gmail.com", "123456")
-                if success and demo_user:
-                    st.session_state["user"] = demo_user
-                    st.session_state["prefer_flagship_100"] = True
-                    st.session_state["show_story6_banner"] = False
-                    st.session_state["nav_step"] = 1
-                    st.rerun()
+                start_guest_session(open_mini=False)
+        st.caption("Hai nút dùng thử trên tự tạo cho bạn một phiên riêng, không cần đăng ký và không ảnh hưởng tới ai khác.")
 
         st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
         t_login, t_reg = st.tabs(["Đăng nhập tài khoản riêng", "Tạo tài khoản mới (Nhận mã OTP)"])
@@ -786,24 +813,14 @@ if "user" not in st.session_state or not st.session_state["user"]:
 user = st.session_state["user"]
 user_id = int(user["id"])
 
-# Đảm bảo tài khoản có dữ liệu mẫu ban đầu
+# Tài khoản mới / khách dùng thử: nạp sẵn 3 bộ dữ liệu mẫu để bấm thử ngay
 reports_list = list_user_reports(user_id)
-if not reports_list and os.path.exists(DEFAULT_DATA):
-    df_tx_init = pd.read_excel(DEFAULT_DATA, sheet_name="Giao_Dich_Chi")
-    df_b_init = pd.read_excel(DEFAULT_DATA, sheet_name="Ngan_Sach")
-    out_i, b_i = process_expenses(df_tx_init, df_b_init, gemini_api_key=API_KEY)
-    new_rid = save_report(
-        user_id=user_id,
-        title="Dữ liệu mẫu T11 (100 GD)",
-        file_name="chi_phi_mau.xlsx",
-        total_actual=float(out_i[~out_i["Is_Excluded"]]["So_Tien"].sum()),
-        total_budget=float(b_i["Han_Muc_VND"].sum()),
-        status="Tạm tính",
-        tx_records=df_tx_init.to_dict("records"),
-        budget_records=df_b_init.to_dict("records"),
-        overrides={},
-    )
-    st.session_state["active_report_id"] = new_rid
+is_guest = is_guest_email(user.get("email", ""))
+if not reports_list:
+    with st.spinner("Đang chuẩn bị sẵn 3 bộ dữ liệu mẫu cho bạn..."):
+        new_rid = seed_sample_reports(user_id)
+    if new_rid:
+        st.session_state["active_report_id"] = new_rid
     reports_list = list_user_reports(user_id)
 
 if st.session_state.pop("open_mini_6", False):
@@ -942,6 +959,17 @@ with h_right:
                         st.session_state["user"] = updated_u
                         st.rerun()
                 st.markdown("---")
+                if not is_guest:
+                    with st.expander("Đổi mật khẩu"):
+                        pw_old = st.text_input("Mật khẩu hiện tại", type="password", key="pw_old")
+                        pw_new = st.text_input("Mật khẩu mới (tối thiểu 6 ký tự)", type="password", key="pw_new")
+                        pw_new2 = st.text_input("Nhập lại mật khẩu mới", type="password", key="pw_new2")
+                        if st.button("Lưu mật khẩu mới", use_container_width=True, key="pw_save_btn"):
+                            if pw_new != pw_new2:
+                                st.error("Hai lần nhập mật khẩu mới chưa giống nhau.")
+                            else:
+                                ok_pw, msg_pw = change_password(user_id, pw_old, pw_new)
+                                (st.success if ok_pw else st.error)(msg_pw)
                 if st.button("Đăng xuất", use_container_width=True, key="logout_btn"):
                     for k in ["user", "active_report_id", "show_upload_panel", "cfo_summary", "show_story6_banner"]:
                         st.session_state.pop(k, None)
@@ -949,6 +977,21 @@ with h_right:
 
 conf_thresh = float(st.session_state["conf_thresh"])
 high_val = int(st.session_state["high_val"])
+
+if is_guest:
+    g_l, g_r = st.columns([3.2, 1], vertical_alignment="center")
+    with g_l:
+        st.markdown(
+            '<div class="takeaway-box warn"><b>Bạn đang ở phiên dùng thử riêng.</b> Mọi thao tác chỉ ảnh hưởng tới phiên của bạn, '
+            "không ai khác thấy. Muốn lưu lại sổ báo cáo và lịch sử trò chuyện lâu dài, hãy tạo tài khoản miễn phí.</div>",
+            unsafe_allow_html=True,
+        )
+    with g_r:
+        if st.button("Tạo tài khoản miễn phí", type="primary", use_container_width=True, key="guest_signup_btn"):
+            for k in ["user", "active_report_id", "show_upload_panel", "cfo_summary", "show_story6_banner"]:
+                st.session_state.pop(k, None)
+            st.session_state["reg_success_msg"] = "Mời bạn điền thông tin ở mục 'Tạo tài khoản mới' bên dưới để nhận mã OTP."
+            st.rerun()
 
 # ---------------------------------------------------------------------------
 # Màn hình Upload File Mới

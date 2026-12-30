@@ -154,16 +154,57 @@ def init_db():
 
 
 def _ensure_demo_user():
-    demo_email = "laitrunglamjr@gmail.com"
-    if not get_user_by_email(demo_email):
-        register_user(
-            email=demo_email,
-            password="123456",
-            full_name="Lại Trung Lâm",
-            role="Giảng viên CNTT",
-            org="Rikkei Education",
-            phone="0855582837",
-        )
+    """Không còn tạo sẵn tài khoản có mật khẩu cố định trong mã nguồn (bảo mật)."""
+    return
+
+
+GUEST_EMAIL_DOMAIN = "guest.expenseguard.local"
+
+
+def is_guest_email(email: str) -> bool:
+    return str(email or "").strip().lower().endswith("@" + GUEST_EMAIL_DOMAIN)
+
+
+def create_guest_user() -> Optional[Dict]:
+    """Tạo 1 tài khoản dùng thử riêng cho từng lượt khách (không ai dùng chung với ai)."""
+    import secrets
+    tag = secrets.token_hex(4)
+    ok, _, user = register_user(
+        email=f"khach-{tag}@{GUEST_EMAIL_DOMAIN}",
+        password=secrets.token_urlsafe(18),
+        full_name=f"Khách dùng thử {tag[:4].upper()}",
+        role="Khách dùng thử",
+        org="Doanh nghiệp SME",
+        phone="",
+    )
+    return user if ok else None
+
+
+def change_password(user_id: int, old_password: str, new_password: str) -> Tuple[bool, str]:
+    if len(new_password) < 6:
+        return False, "Mật khẩu mới cần tối thiểu 6 ký tự."
+    if is_online_db():
+        rows = _sb_request("GET", "users", urllib.parse.urlencode({"id": f"eq.{user_id}", "select": "*"}))
+        user = rows[0] if rows else None
+    else:
+        with _sqlite_conn() as conn:
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            user = dict(row) if row else None
+    if not user:
+        return False, "Không tìm thấy tài khoản."
+    if not verify_password(old_password, user["password_hash"]):
+        return False, "Mật khẩu hiện tại chưa đúng."
+    set_password(user_id, new_password)
+    return True, "Đã đổi mật khẩu thành công!"
+
+
+def set_password(user_id: int, new_password: str):
+    pw_hash = hash_password(new_password)
+    if is_online_db():
+        _sb_request("PATCH", "users", urllib.parse.urlencode({"id": f"eq.{user_id}"}), payload={"password_hash": pw_hash})
+        return
+    with _sqlite_conn() as conn:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, user_id))
 
 
 # ---------------------------------------------------------------------------
