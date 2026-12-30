@@ -241,6 +241,33 @@ def ask_cfo_copilot(
     return res if res else "Không thể kết nối Gemini API để trả lời câu hỏi."
 
 
+def explain_screen_for_beginner(
+    step_num: int,
+    context_summary: str,
+    api_key: str,
+    model: str = "gemini-2.5-flash",
+) -> str:
+    """Giải thích màn hình hiện tại trong 3 câu cực kỳ đời thường cho người không biết kế toán."""
+    step_names = {
+        1: "Màn hình 1: Kiểm tra xem tháng này tiêu mất bao nhiêu tiền thật và bộ phận nào đang tiêu lố kế hoạch",
+        2: "Màn hình 2: Kiểm tra lại các khoản tiền lớn hoặc ghi nội dung mập mờ trước khi chốt sổ",
+        3: "Màn hình 3: Đòi lại hóa đơn bị thiếu để không mất oan 20% tiền thuế và bắt nhân viên chẻ nhỏ tiền né chữ ký Sếp",
+        4: "Màn hình 4: Tính xem két tiền công ty còn sống được mấy tháng và thử cắt giảm chi tiêu",
+        5: "Màn hình 5: Xem bảng sạch sẽ cuối cùng và tải file Excel về máy",
+    }
+    prompt = (
+        "Bạn là một người trợ lý thân thiện đang đứng cạnh chỉ tay vào màn hình cho ông chủ doanh nghiệp nhỏ (người KHÔNG biết gì về kế toán hay công nghệ).\n"
+        f"Người dùng đang đứng ở: {step_names.get(step_num, 'Màn hình chính')}.\n"
+        f"Số liệu thực tế đang hiển thị trên màn hình này:\n{context_summary}\n\n"
+        "Hãy nói đúng 3 gạch đầu dòng ngắn gọn, dùng ngôn ngữ đời thường dễ hiểu nhất (tuyệt đối KHÔNG dùng từ chuyên môn như 'xuất toán', 'Structuring', 'FP&A', 'Anomaly', 'Human-in-the-loop'):\n"
+        "- Con số trên màn hình này đang báo tin vui hay tin nguy hiểm gì cho túi tiền của họ?\n"
+        "- Điểm nóng nhất họ cần chú ý ngay là ai / khoản nào (nêu rõ số tiền)?\n"
+        "- Việc tiếp theo họ nên bấm nút nào trên màn hình này?"
+    )
+    res = _call_gemini(prompt, api_key, model=model, timeout=20)
+    return res if res else "Hệ thống tạm thời chưa kết nối được AI để đọc màn hình; bạn có thể xem hộp Tóm tắt nhanh ngay bên trên nhé!"
+
+
 def process_expenses(
     df_tx: pd.DataFrame,
     df_budget: pd.DataFrame,
