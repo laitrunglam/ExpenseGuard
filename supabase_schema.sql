@@ -1,5 +1,5 @@
 -- Chạy đoạn SQL này 1 lần trong Supabase SQL Editor khi deploy online
--- Sau đó dán SUPABASE_URL và SUPABASE_KEY (anon/service key) vào .env hoặc Streamlit Secrets
+-- Sau đó dán SUPABASE_URL và SUPABASE_KEY (anon public key) vào Streamlit Secrets
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
@@ -44,3 +44,12 @@ CREATE TABLE IF NOT EXISTS user_rules (
     category_code TEXT NOT NULL,
     UNIQUE(user_id, keyword)
 );
+
+-- Cấp quyền truy cập qua PostgREST API cho ứng dụng ExpenseGuard
+ALTER TABLE users DISABLE ROW LEVEL SECURITY;
+ALTER TABLE reports DISABLE ROW LEVEL SECURITY;
+ALTER TABLE chat_messages DISABLE ROW LEVEL SECURITY;
+ALTER TABLE user_rules DISABLE ROW LEVEL SECURITY;
+
+GRANT ALL ON TABLE users, reports, chat_messages, user_rules TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;

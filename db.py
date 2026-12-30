@@ -68,14 +68,15 @@ def verify_password(password: str, stored: str) -> bool:
 # ---------------------------------------------------------------------------
 # Supabase PostgREST helper (pure stdlib urllib – zero extra dependencies)
 # ---------------------------------------------------------------------------
-def _sb_request(method: str, table: str, params: str = "", payload=None):
+def _sb_request(method: str, table: str, params: str = "", payload=None, merge_duplicates: bool = False):
     url, key = get_supabase_config()
     full_url = f"{url}/rest/v1/{table}" + (f"?{params}" if params else "")
+    prefer = "return=representation,resolution=merge-duplicates" if merge_duplicates else "return=representation"
     headers = {
         "apikey": key,
         "Authorization": f"Bearer {key}",
         "Content-Type": "application/json",
-        "Prefer": "return=representation",
+        "Prefer": prefer,
     }
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
@@ -430,7 +431,7 @@ def upsert_user_rule(user_id: int, keyword: str, category_code: str):
     if is_online_db():
         _sb_request("POST", "user_rules", params="on_conflict=user_id,keyword", payload={
             "user_id": user_id, "keyword": kw, "category_code": category_code
-        })
+        }, merge_duplicates=True)
         return
     with _sqlite_conn() as conn:
         conn.execute(
