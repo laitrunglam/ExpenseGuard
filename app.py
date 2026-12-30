@@ -147,11 +147,12 @@ def render_6row_explainer_html() -> str:
         "<b>Hiểu toàn bộ ExpenseGuard trong 30 giây qua đúng 6 dòng sao kê thực tế:</b>"
         "<span>Bên trái là file ngân hàng gửi về bị lẫn lộn — Bên phải là cách máy tự động bảo vệ túi tiền của bạn.</span>"
         "</div>"
-        '<table class="eg-table" style="font-size:0.89rem">'
+        '<div class="eg-table-wrap" style="margin-bottom:0">'
+        '<table class="eg-table story6-table" style="font-size:0.88rem">'
         "<thead><tr>"
-        "<th>Dòng sao kê ngân hàng gửi về (Đầu vào thô)</th>"
-        "<th>Vấn đề dễ gây mất tiền ngoài đời</th>"
-        "<th>ExpenseGuard xử lý tự động ra sao?</th>"
+        '<th style="width:29%">Dòng sao kê ngân hàng gửi về</th>'
+        '<th style="width:26%">Vấn đề dễ mất tiền ngoài đời</th>'
+        '<th style="width:45%">ExpenseGuard tự động xử lý ra sao?</th>'
         "</tr></thead><tbody>"
         '<tr><td class="txt"><b>VD01 · 50.000.000 đ</b><br>“Chuyển tiền nội bộ sang TK Techcombank công ty”</td>'
         '<td class="txt">Dễ bị cộng nhầm thành chi phí làm báo cáo sai lệch lớn.</td>'
@@ -168,7 +169,7 @@ def render_6row_explainer_html() -> str:
         '<tr><td class="txt"><b>VD05 (6,0 tr) + VD06 (6,2 tr)</b><br>TuấnKD chuyển 2 ngày liên tiếp <i>(Luật công ty: &ge;10tr phải xin Sếp)</i></td>'
         '<td class="txt">Mỗi lệnh đều dưới 10 triệu nên phần mềm thường bỏ lọt 100%!</td>'
         '<td class="txt"><span class="pill pill-red">Bắt lách luật ở Bước 3</span> Cộng ngầm 7 ngày phát hiện TuấnKD chẻ nhỏ khoản <b>12,2 triệu</b> để né chữ ký Sếp!</td></tr>'
-        "</tbody></table></div>"
+        "</tbody></table></div></div>"
     )
 
 
@@ -240,16 +241,17 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .eg-subtitle { font-size: 0.91rem; color: #64748B; margin-top: 3px; }
 
 .st-key-hdr_story button, .st-key-hdr_tour button, .st-key-hdr_gear button, .st-key-hdr_profile button {
-    height: 42px; border-radius: 999px !important; padding: 0 12px !important;
-    white-space: nowrap !important; min-width: 0 !important;
+    height: 40px; border-radius: 999px !important; padding: 0 10px !important;
+    white-space: nowrap !important; min-width: 0 !important; width: 100% !important;
+    overflow: hidden !important; text-overflow: ellipsis !important;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 .st-key-hdr_story button { background: #ECFDF5 !important; border: 1.5px solid #10B981 !important; }
-.st-key-hdr_story button * { color: #065F46 !important; font-weight: 700 !important; font-size: 0.88rem !important; }
+.st-key-hdr_story button * { color: #065F46 !important; font-weight: 700 !important; font-size: 0.85rem !important; }
 .st-key-hdr_tour button, .st-key-hdr_gear button { background: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; }
-.st-key-hdr_tour button *, .st-key-hdr_gear button * { color: #1B365D !important; font-weight: 600 !important; font-size: 0.89rem !important; }
+.st-key-hdr_tour button *, .st-key-hdr_gear button * { color: #1B365D !important; font-weight: 600 !important; font-size: 0.85rem !important; }
 .st-key-hdr_profile button { background: #1B365D !important; border: 1px solid #1B365D !important; }
-.st-key-hdr_profile button * { color: #FFFFFF !important; font-weight: 700 !important; font-size: 0.89rem !important; }
+.st-key-hdr_profile button * { color: #FFFFFF !important; font-weight: 700 !important; font-size: 0.85rem !important; }
 
 .eg-avatar-img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2.5px solid #2563EB; }
 .eg-avatar-init {
@@ -312,7 +314,11 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .story6-wrap {
     background: #FFFFFF; border: 2px solid #10B981; border-radius: 14px;
     padding: 16px 18px; margin: 10px 0 16px 0; box-shadow: 0 8px 24px rgba(16,185,129,0.10);
+    overflow: hidden;
 }
+.story6-table { table-layout: fixed; width: 100%; }
+.story6-table th { white-space: normal !important; line-height: 1.3; }
+.story6-table td.txt { max-width: none !important; word-wrap: break-word; }
 .story6-hdr { margin-bottom: 10px; }
 .story6-hdr b { display: block; font-size: 1.05rem; color: #065F46; }
 .story6-hdr span { font-size: 0.89rem; color: #475569; }
@@ -416,7 +422,7 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .sim-kpi-delta { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
 
 /* Floating Chatbot */
-.st-key-fab_chat { position: fixed; right: 22px; bottom: 18px; z-index: 1000; width: auto !important; }
+.st-key-fab_chat { position: fixed; right: 22px; bottom: 58px; z-index: 1000; width: auto !important; }
 .st-key-fab_chat button {
     height: 48px; padding: 0 20px !important; border-radius: 999px !important;
     background: linear-gradient(135deg, #1B365D 0%, #2563EB 100%) !important;
@@ -854,22 +860,22 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 short_name = (user.get("full_name") or user.get("email") or "User").strip().split()[-1]
 avatar_char = short_name[0].upper()
-h_left, h_right = st.columns([1.65, 2.35], vertical_alignment="center")
+h_left, h_right = st.columns([1.2, 2.8], vertical_alignment="center")
 
 with h_left:
     st.markdown('<div class="eg-title">ExpenseGuard</div>', unsafe_allow_html=True)
     subtitle_slot = st.empty()
 
 with h_right:
-    b_story, b_guide, b_gear, b_prof = st.columns([1.25, 1.05, 0.95, 0.95], vertical_alignment="center")
+    b_story, b_guide, b_gear, b_prof = st.columns([1.05, 1.05, 0.95, 0.95], vertical_alignment="center")
     with b_story:
         with st.container(key="hdr_story"):
-            if st.button("Ví dụ 6 dòng (30s)", use_container_width=True):
+            if st.button("Ví dụ 30s", use_container_width=True):
                 st.session_state["show_story6_banner"] = not st.session_state.get("show_story6_banner", False)
 
     with b_guide:
         with st.container(key="hdr_tour"):
-            with st.popover("Chưa hiểu? Bấm đây", use_container_width=True):
+            with st.popover("? Hướng dẫn", use_container_width=True):
                 st.markdown("#### Cách dùng toàn bộ hệ thống trong 4 bước")
                 st.markdown(
                     "- **Bước 1 (Tiêu lố ở đâu?):** Nhìn thanh màu **Đỏ** để biết bộ phận nào đã tiêu vượt số tiền cho phép.\n"
