@@ -1,5 +1,6 @@
 import base64
 import html as _html
+import importlib
 import io
 import json
 import os
@@ -10,6 +11,18 @@ import pandas as pd
 from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
+
+import engine as _engine_mod
+import db as _db_mod
+import parsers as _par_mod
+import exporter as _exp_mod
+import advanced_analytics as _adv_mod
+
+_APP_MODULE_REV = "2026.12.30.v2"
+for _mod in (_engine_mod, _db_mod, _par_mod, _exp_mod, _adv_mod):
+    if getattr(_mod, "_LOADED_REV", None) != _APP_MODULE_REV:
+        importlib.reload(_mod)
+        setattr(_mod, "_LOADED_REV", _APP_MODULE_REV)
 
 from advanced_analytics import (
     ADJUSTABLE_CATS,
@@ -45,13 +58,21 @@ from engine import (
     CATEGORIES,
     allocate_total_budget,
     ask_cfo_copilot,
-    explain_screen_for_beginner,
     generate_cfo_summary,
     load_env_config,
     process_expenses,
     strip_accents,
     suggest_budget_with_gemini,
 )
+
+explain_screen_for_beginner = getattr(
+    _engine_mod,
+    "explain_screen_for_beginner",
+    lambda step_num, context_summary, api_key, model="gemini-2.5-flash": (
+        "Hệ thống đang đồng bộ bản cập nhật mới; bạn xem hộp Tóm tắt nhanh ngay đầu màn hình nhé!"
+    ),
+)
+
 from exporter import export_formatted_excel, export_utf8_csv
 from parsers import extract_receipt_with_gemini, parse_excel_or_csv, parse_pdf_transactions
 
