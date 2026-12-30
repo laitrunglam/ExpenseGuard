@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+  <DLHDon Id="ID_HD000482">
+    <TTChung>
+      <PBan>2.0.1</PBan>
+      <THDon>Hóa đơn giá trị gia tăng</THDon>
+      <KHMSHDon>1</KHMSHDon>
+      <KHHDon>1C26TAA</KHHDon>
+      <SHDon>000482</SHDon>
+      <NLap>2026-11-30</NLap>
+      <DVTTe>VND</DVTTe>
+      <HTTToan>TM/CK</HTTToan>
+    </TTChung>
+    <NDHDon>
+      <NBan>
+        <Ten>CÔNG TY TNHH GIẢI PHÁP PHẦN MỀM VÀ TÀI LIỆU KỸ THUẬT TECHDOCS</Ten>
+        <MST>0109458211</MST>
+        <DChi>Tầng 8, Tòa nhà Duy Tân Plaza, Quận Cầu Giấy, TP. Hà Nội</DChi>
+      </NBan>
+      <NMua>
+        <Ten>CÔNG TY CỔ PHẦN DOANH NGHIỆP SME VIỆT NAM</Ten>
+        <MST>0108889999</MST>
+      </NMua>
+      <DSHHDVu>
+        <HHDVu>
+          <STT>1</STT>
+          <THHDVu>Dịch vụ outsource viết tài liệu kỹ thuật dự án phần mềm tháng 11/2026</THHDVu>
+          <DVTinh>Gói</DVTinh>
+          <SLuong>1</SLuong>
+          <DGia>4722222</DGia>
+          <ThTien>4722222</ThTien>
+          <TSuat>8%</TSuat>
+        </HHDVu>
+      </DSHHDVu>
+      <TToan>
+        <TgTCThue>4722222</TgTCThue>
+        <TgTThue>377778</TgTThue>
+        <TgTTTBSo>5100000</TgTTTBSo>
+        <TgTTTBChu>Năm triệu một trăm nghìn đồng chẵn</TgTTTBChu>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+  <MCCQT>M1-26-98F4A-0004828812</MCCQT>
+</HDon>

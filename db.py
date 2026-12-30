@@ -333,6 +333,7 @@ def save_report(
                 "total_actual": float(total_actual),
                 "total_budget": float(total_budget),
                 "status": status,
+                "tx_json": tx_json,
                 "budget_json": budget_json,
                 "overrides_json": ov_json,
                 "updated_at": now,
@@ -356,9 +357,9 @@ def save_report(
     with _sqlite_conn() as conn:
         if report_id:
             conn.execute(
-                "UPDATE reports SET total_actual=?, total_budget=?, status=?, budget_json=?, overrides_json=?, updated_at=? "
+                "UPDATE reports SET total_actual=?, total_budget=?, status=?, tx_json=?, budget_json=?, overrides_json=?, updated_at=? "
                 "WHERE id=? AND user_id=?",
-                (float(total_actual), float(total_budget), status, budget_json, ov_json, now, report_id, user_id),
+                (float(total_actual), float(total_budget), status, tx_json, budget_json, ov_json, now, report_id, user_id),
             )
             return report_id
         cur = conn.execute(

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+  <DLHDon Id="ID_HD001209">
+    <TTChung>
+      <PBan>2.0.1</PBan>
+      <THDon>Hóa đơn giá trị gia tăng</THDon>
+      <KHMSHDon>1</KHMSHDon>
+      <KHHDon>1C26TMM</KHHDon>
+      <SHDon>001209</SHDon>
+      <NLap>2026-11-27</NLap>
+      <DVTTe>VND</DVTTe>
+      <HTTToan>CK</HTTToan>
+    </TTChung>
+    <NDHDon>
+      <NBan>
+        <Ten>CÔNG TY CỔ PHẦN TRUYỀN THÔNG SÁNG TẠO MEDIA STUDIO</Ten>
+        <MST>0108734129</MST>
+        <DChi>Số 45 Nguyễn Thị Định, Quận Thanh Xuân, TP. Hà Nội</DChi>
+      </NBan>
+      <NMua>
+        <Ten>CÔNG TY CỔ PHẦN DOANH NGHIỆP SME VIỆT NAM</Ten>
+        <MST>0108889999</MST>
+      </NMua>
+      <DSHHDVu>
+        <HHDVu>
+          <STT>1</STT>
+          <THHDVu>Thiết kế và sản xuất video quảng cáo sản phẩm mới</THHDVu>
+          <DVTinh>Video</DVTinh>
+          <SLuong>1</SLuong>
+          <DGia>2314815</DGia>
+          <ThTien>2314815</ThTien>
+          <TSuat>8%</TSuat>
+        </HHDVu>
+      </DSHHDVu>
+      <TToan>
+        <TgTCThue>2314815</TgTCThue>
+        <TgTThue>185185</TgTThue>
+        <TgTTTBSo>2500000</TgTTTBSo>
+        <TgTTTBChu>Hai triệu năm trăm nghìn đồng chẵn</TgTTTBChu>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+  <MCCQT>M1-26-73B1C-0012094451</MCCQT>
+</HDon>

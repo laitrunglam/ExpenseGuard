@@ -197,6 +197,7 @@ def generate_cfo_summary(df_out: pd.DataFrame, df_b: pd.DataFrame, api_key: str,
     anom_rows = df_out[df_out["Anomaly"]][["Ma_GD", "So_Tien", "Noi_Dung_CK", "Ly_Do_Anomaly"]].to_dict("records")
     no_inv_count = int(df_out["Hop_Le_Thue"].str.startswith("Không (").sum())
     no_inv_sum = df_out[df_out["Hop_Le_Thue"].str.startswith("Không (")]["So_Tien"].sum()
+    cit_risk = round(no_inv_sum * 0.20)
 
     prompt = (
         "Bạn là Trợ lý Tài chính (AI CFO Copilot). Dựa trên số liệu thực tế dưới đây, hãy viết 4 gạch đầu dòng súc tích (tiếng Việt, chuyên nghiệp, đi thẳng vào con số) báo cáo cho Giám đốc:\n"
@@ -204,28 +205,36 @@ def generate_cfo_summary(df_out: pd.DataFrame, df_b: pd.DataFrame, api_key: str,
         f"- Các nhóm Vượt ngân sách (Đỏ): {red_rows}\n"
         f"- Các nhóm Sắp vượt (Vàng): {yellow_rows}\n"
         f"- Biến phí bất thường (Anomaly): {anom_rows}\n"
-        f"- Khoản chi thiếu hóa đơn / tiền phạt không được trừ thuế TNDN: {no_inv_count} dòng (tổng {no_inv_sum:,.0f} đ)\n"
+        f"- Khoản chi rủi ro xuất toán thuế TNDN (Thiếu HĐ/Tiền phạt): {no_inv_count} dòng (tổng {no_inv_sum:,.0f} đ, nguy cơ mất thêm {cit_risk:,.0f} đ thuế TNDN 20%)\n"
         "Hãy nêu rõ điểm nóng cần xử lý ngay và 1 khuyến nghị hành động cụ thể."
     )
     res = _call_gemini(prompt, api_key, model=model, timeout=20)
     return res if res else "Không thể kết nối Gemini API để tạo tóm tắt."
 
 
-def ask_cfo_copilot(question: str, df_out: pd.DataFrame, df_b: pd.DataFrame, api_key: str, model: str = "gemini-2.5-flash") -> str:
+def ask_cfo_copilot(
+    question: str,
+    df_out: pd.DataFrame,
+    df_b: pd.DataFrame,
+    api_key: str,
+    model: str = "gemini-2.5-flash",
+    extra_context: str = "",
+) -> str:
     """Answer user's Vietnamese natural-language questions grounded strictly in df_out and df_b."""
     budget_ctx = df_b[["Ma_Nhom", "Ten_Nhom", "Phong_Ban", "Han_Muc_VND", "Thuc_Chi", "Ty_Le_%", "Canh_Bao"]].to_dict("records")
     # Provide top/notable transactions & non-deductible & anomalies so context stays compact and accurate
     anom_ctx = df_out[df_out["Anomaly"]][["Ma_GD", "Ngay", "So_Tien", "Noi_Dung_CK", "Ma_Nhom"]].to_dict("records")
-    no_inv_ctx = df_out[df_out["Hop_Le_Thue"].str.startswith("Không (")][["Ma_GD", "So_Tien", "Noi_Dung_CK", "Ma_Nhom", "Hop_Le_Thue"]].to_dict("records")
+    no_inv_ctx = df_out[df_out["Hop_Le_Thue"].str.startswith("Không (")][["Ma_GD", "Nguoi_Chi", "Phong_Ban", "So_Tien", "Noi_Dung_CK", "Ma_Nhom", "Hop_Le_Thue"]].to_dict("records")
     top_tx = df_out[~df_out["Is_Excluded"]].sort_values("So_Tien", ascending=False).head(15)[["Ma_GD", "Ngay", "So_Tien", "Noi_Dung_CK", "Ma_Nhom", "Phong_Ban"]].to_dict("records")
 
     prompt = (
         "Bạn là Trợ lý AI CFO. Chỉ trả lời dựa trên dữ liệu thực tế bên dưới, tuyệt đối không bịa số.\n"
         f"1. Bảng Ngân sách:\n{json.dumps(budget_ctx, ensure_ascii=False)}\n"
         f"2. Biến phí bất thường (Anomaly):\n{json.dumps(anom_ctx, ensure_ascii=False)}\n"
-        f"3. Khoản không hợp lệ thuế (Thiếu HĐ/Phạt):\n{json.dumps(no_inv_ctx, ensure_ascii=False)}\n"
-        f"4. Top 15 giao dịch lớn nhất:\n{json.dumps(top_tx, ensure_ascii=False)}\n\n"
-        f"Câu hỏi của người dùng: {question}\n"
+        f"3. Khoản không hợp lệ thuế (Thiếu HĐ/Phạt – thuế suất TNDN 20%):\n{json.dumps(no_inv_ctx, ensure_ascii=False)}\n"
+        f"4. Top 15 giao dịch lớn nhất:\n{json.dumps(top_tx, ensure_ascii=False)}\n"
+        + (f"5. Phân tích nâng cao (Lá chắn thuế & Nghi vấn xé nhỏ lách hạn mức):\n{extra_context}\n\n" if extra_context else "\n")
+        + f"Câu hỏi của người dùng: {question}\n"
         "Trả lời rõ ràng, ngắn gọn bằng tiếng Việt kèm số liệu cụ thể."
     )
     res = _call_gemini(prompt, api_key, model=model, timeout=20)
@@ -330,10 +339,12 @@ def process_expenses(
 
         if is_excluded:
             hop_le_thue = "Không áp dụng"
-        elif strip_accents(item["Co_Hoa_Don"]) != "co":
-            hop_le_thue = "Không (Thiếu HĐ)"
-        elif code == "EXP-10" and "phat" in strip_accents(item["Noi_Dung_CK"]):
+        elif (code == "EXP-10" and "phat" in strip_accents(item["Noi_Dung_CK"])) or ("tien phat" in strip_accents(item["Noi_Dung_CK"])):
             hop_le_thue = "Không (Tiền phạt)"
+        elif not strip_accents(item["Co_Hoa_Don"]).startswith("co"):
+            hop_le_thue = "Không (Thiếu HĐ)"
+        elif "xml" in strip_accents(item["Co_Hoa_Don"]):
+            hop_le_thue = "Hợp lệ (Khớp XML)"
         else:
             hop_le_thue = "Hợp lệ"
 

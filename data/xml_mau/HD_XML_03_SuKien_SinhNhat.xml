@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+  <DLHDon Id="ID_HD003915">
+    <TTChung>
+      <PBan>2.0.1</PBan>
+      <THDon>Hóa đơn giá trị gia tăng</THDon>
+      <KHMSHDon>1</KHMSHDon>
+      <KHHDon>1C26TBN</KHHDon>
+      <SHDon>003915</SHDon>
+      <NLap>2026-11-18</NLap>
+      <DVTTe>VND</DVTTe>
+      <HTTToan>CK</HTTToan>
+    </TTChung>
+    <NDHDon>
+      <NBan>
+        <Ten>CÔNG TY TNHH ẨM THỰC VÀ BÁNH NGỌT PARIS GATEAUX VIỆT NAM</Ten>
+        <MST>0106129843</MST>
+        <DChi>Số 96 Nguyễn Khánh Toàn, Quận Cầu Giấy, TP. Hà Nội</DChi>
+      </NBan>
+      <NMua>
+        <Ten>CÔNG TY CỔ PHẦN DOANH NGHIỆP SME VIỆT NAM</Ten>
+        <MST>0108889999</MST>
+      </NMua>
+      <DSHHDVu>
+        <HHDVu>
+          <STT>1</STT>
+          <THHDVu>Bánh kem và tiệc trà tổ chức sinh nhật nhân viên tháng 11</THHDVu>
+          <DVTinh>Gói</DVTinh>
+          <SLuong>1</SLuong>
+          <DGia>3240741</DGia>
+          <ThTien>3240741</ThTien>
+          <TSuat>8%</TSuat>
+        </HHDVu>
+      </DSHHDVu>
+      <TToan>
+        <TgTCThue>3240741</TgTCThue>
+        <TgTThue>259259</TgTThue>
+        <TgTTTBSo>3500000</TgTTTBSo>
+        <TgTTTBChu>Ba triệu năm trăm nghìn đồng chẵn</TgTTTBChu>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+  <MCCQT>M1-26-41E9D-0039157720</MCCQT>
+</HDon>
