@@ -18,7 +18,7 @@ import parsers as _par_mod
 import exporter as _exp_mod
 import advanced_analytics as _adv_mod
 
-_APP_MODULE_REV = "2026.12.31.v1"
+_APP_MODULE_REV = "2026.12.31.v2"
 for _mod in (_engine_mod, _db_mod, _par_mod, _exp_mod, _adv_mod):
     if getattr(_mod, "_LOADED_REV", None) != _APP_MODULE_REV:
         importlib.reload(_mod)
@@ -195,7 +195,7 @@ FOOTER_CONTACT = {
 st.set_page_config(
     page_title="ExpenseGuard – Kiểm soát Chi tiêu, Cứu tiền Thuế & Dự báo Két tiền",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 init_db()
@@ -209,30 +209,37 @@ st.markdown(
 .stApp { background-color: #F4F6FA !important; }
 .stApp, .stMarkdown p, .stMarkdown li, label[data-testid="stWidgetLabel"] p { font-size: 15.5px; color: #1E293B; }
 .block-container, [data-testid="stMainBlockContainer"], .stMainBlockContainer {
-    max-width: 100% !important; width: 100% !important; padding: 2.5rem 2rem 0 2rem !important;
+    max-width: 100% !important; width: 100% !important; padding: 2.2rem 1.5rem 0 1.5rem !important;
 }
 .stAppDeployButton, #MainMenu, footer { display: none !important; }
 [data-testid="InputInstructions"] { display: none !important; }
-[data-testid="stSidebar"] { background-color: #FFFFFF !important; border-right: 1px solid #E2E8F0; }
+[data-testid="stSidebar"] {
+    background-color: #FFFFFF !important; border-right: 1px solid #E2E8F0;
+    min-width: 248px !important; max-width: 268px !important;
+}
 
-/* Nút Primary chữ TRẮNG sắc nét trên nền Xanh */
+/* Nút Primary chữ TRẮNG sắc nét trên nền Xanh — cho phép tự xuống dòng, không cắt '...' */
 button[kind="primary"], [data-testid="stBaseButton-primary"],
 [data-testid="stFormSubmitButton"] button[kind="primary"] {
     background-color: #2563EB !important; border-color: #2563EB !important; color: #FFFFFF !important;
-    border-radius: 10px !important;
+    border-radius: 10px !important; white-space: normal !important;
+    height: auto !important; min-height: 40px !important; line-height: 1.3 !important; padding: 7px 12px !important;
 }
 button[kind="primary"] *, [data-testid="stBaseButton-primary"] *,
 [data-testid="stFormSubmitButton"] button[kind="primary"] * {
-    color: #FFFFFF !important; font-weight: 700 !important;
+    color: #FFFFFF !important; font-weight: 700 !important; white-space: normal !important;
 }
 button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
     background-color: #1D4ED8 !important; border-color: #1D4ED8 !important;
 }
 button[kind="secondary"], [data-testid="stBaseButton-secondary"] {
     background-color: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; color: #1E293B !important;
-    border-radius: 10px !important;
+    border-radius: 10px !important; white-space: normal !important;
+    height: auto !important; min-height: 40px !important; line-height: 1.3 !important; padding: 7px 12px !important;
 }
-button[kind="secondary"] *, [data-testid="stBaseButton-secondary"] * { color: #1E293B !important; font-weight: 600 !important; }
+button[kind="secondary"] *, [data-testid="stBaseButton-secondary"] * {
+    color: #1E293B !important; font-weight: 600 !important; white-space: normal !important;
+}
 button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
     border-color: #2563EB !important; background-color: #EFF6FF !important;
 }
@@ -241,21 +248,26 @@ button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
 div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !important; border-color: #2563EB !important; }
 
 /* Header */
-.eg-title { font-size: 1.8rem; font-weight: 800; color: #0F172A; letter-spacing: -0.4px; margin: 0; line-height: 1.2; }
-.eg-subtitle { font-size: 0.91rem; color: #64748B; margin-top: 3px; }
+.eg-title {
+    font-size: 1.68rem; font-weight: 800; color: #0F172A; letter-spacing: -0.4px;
+    margin: 0; line-height: 1.15; white-space: nowrap;
+}
+.eg-subtitle { font-size: 0.9rem; color: #64748B; margin: 4px 0 8px 0; line-height: 1.4; }
 
 .st-key-hdr_story button, .st-key-hdr_tour button, .st-key-hdr_gear button, .st-key-hdr_profile button {
-    height: 40px; border-radius: 999px !important; padding: 0 10px !important;
-    white-space: nowrap !important; min-width: 0 !important; width: 100% !important;
-    overflow: hidden !important; text-overflow: ellipsis !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    height: 38px !important; min-height: 38px !important; border-radius: 999px !important;
+    padding: 0 10px !important; white-space: nowrap !important; min-width: 0 !important; width: 100% !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); gap: 3px !important;
+}
+.st-key-hdr_story button *, .st-key-hdr_tour button *, .st-key-hdr_gear button *, .st-key-hdr_profile button * {
+    white-space: nowrap !important; font-size: 0.82rem !important;
 }
 .st-key-hdr_story button { background: #ECFDF5 !important; border: 1.5px solid #10B981 !important; }
-.st-key-hdr_story button * { color: #065F46 !important; font-weight: 700 !important; font-size: 0.85rem !important; }
+.st-key-hdr_story button * { color: #065F46 !important; font-weight: 700 !important; }
 .st-key-hdr_tour button, .st-key-hdr_gear button { background: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; }
-.st-key-hdr_tour button *, .st-key-hdr_gear button * { color: #1B365D !important; font-weight: 600 !important; font-size: 0.85rem !important; }
+.st-key-hdr_tour button *, .st-key-hdr_gear button * { color: #1B365D !important; font-weight: 600 !important; }
 .st-key-hdr_profile button { background: #1B365D !important; border: 1px solid #1B365D !important; }
-.st-key-hdr_profile button * { color: #FFFFFF !important; font-weight: 700 !important; font-size: 0.85rem !important; }
+.st-key-hdr_profile button * { color: #FFFFFF !important; font-weight: 700 !important; }
 
 .eg-avatar-img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2.5px solid #2563EB; }
 .eg-avatar-init {
@@ -340,7 +352,7 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .stTabs [data-baseweb="tab-list"] {
     gap: 6px; background: #F1F5F9; padding: 6px; border-radius: 10px; border: 1px solid #E2E8F0;
 }
-.stTabs [data-baseweb="tab"] { padding: 8px 16px; border-radius: 8px; background: transparent; }
+.stTabs [data-baseweb="tab"] { padding: 8px 18px !important; border-radius: 8px; background: transparent; }
 .stTabs [data-baseweb="tab"] * { font-size: 0.93rem !important; font-weight: 600 !important; color: #334155 !important; }
 .stTabs [aria-selected="true"] { background: #1B365D !important; }
 .stTabs [aria-selected="true"], .stTabs [aria-selected="true"] * { color: #FFFFFF !important; }
@@ -426,20 +438,20 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .sim-kpi-delta { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
 
 /* Floating Chatbot */
-.st-key-fab_chat { position: fixed; right: 22px; bottom: 58px; z-index: 1000; width: auto !important; }
+.st-key-fab_chat { position: fixed; right: 16px; bottom: 56px; z-index: 1000; width: auto !important; }
 .st-key-fab_chat button {
-    height: 48px; padding: 0 20px !important; border-radius: 999px !important;
+    height: 42px !important; min-height: 42px !important; padding: 0 16px !important; border-radius: 999px !important;
     background: linear-gradient(135deg, #1B365D 0%, #2563EB 100%) !important;
     border: 1.5px solid #93C5FD !important;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.32); white-space: nowrap !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28); white-space: nowrap !important;
 }
-.st-key-fab_chat button * { color: #FFFFFF !important; font-size: 0.93rem !important; font-weight: 700 !important; }
+.st-key-fab_chat button * { color: #FFFFFF !important; font-size: 0.88rem !important; font-weight: 700 !important; white-space: nowrap !important; }
 [data-testid="stPopoverBody"] { min-width: 350px; max-width: min(460px, 92vw); }
 
 /* Footer */
 .eg-footer-full {
-    margin: 72px -2rem 0 -2rem; background: #0F172A; color: #CBD5E1;
-    padding: 24px 3rem 68px 3rem; border-top: 3px solid #2563EB;
+    margin: 56px -1.5rem 0 -1.5rem; background: #0F172A; color: #CBD5E1;
+    padding: 24px 2.2rem 96px 2.2rem; border-top: 3px solid #2563EB;
 }
 .ft-grid { display: grid; grid-template-columns: 1.5fr 1.1fr 1fr; gap: 28px; }
 @media (max-width: 820px) { .ft-grid { grid-template-columns: 1fr; gap: 16px; } }
@@ -449,7 +461,7 @@ div[data-baseweb="slider"] div[role="slider"] { background-color: #2563EB !impor
 .ft-line a { color: #93C5FD; text-decoration: none; }
 .ft-bottom {
     border-top: 1px solid #1E293B; margin-top: 16px; padding-top: 10px;
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: #64748B;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: #94A3B8;
 }
 </style>
 """,
@@ -880,14 +892,13 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 short_name = (user.get("full_name") or user.get("email") or "User").strip().split()[-1]
 avatar_char = short_name[0].upper()
-h_left, h_right = st.columns([1.2, 2.8], vertical_alignment="center")
+h_left, h_right = st.columns([1.3, 2.7], vertical_alignment="center")
 
 with h_left:
     st.markdown('<div class="eg-title">ExpenseGuard</div>', unsafe_allow_html=True)
-    subtitle_slot = st.empty()
 
 with h_right:
-    b_story, b_guide, b_gear, b_prof = st.columns([1.05, 1.05, 0.95, 0.95], vertical_alignment="center")
+    b_story, b_guide, b_gear, b_prof = st.columns([1.0, 1.05, 0.95, 1.0], vertical_alignment="center")
     with b_story:
         with st.container(key="hdr_story"):
             if st.button("Ví dụ 30s", use_container_width=True):
@@ -895,7 +906,7 @@ with h_right:
 
     with b_guide:
         with st.container(key="hdr_tour"):
-            with st.popover("? Hướng dẫn", use_container_width=True):
+            with st.popover("Hướng dẫn", use_container_width=True):
                 st.markdown("#### Cách dùng toàn bộ hệ thống trong 4 bước")
                 st.markdown(
                     "- **Bước 1 (Tiêu lố ở đâu?):** Nhìn thanh màu **Đỏ** để biết bộ phận nào đã tiêu vượt số tiền cho phép.\n"
@@ -913,7 +924,7 @@ with h_right:
 
     with b_gear:
         with st.container(key="hdr_gear"):
-            with st.popover("Cài đặt ⚙", use_container_width=True):
+            with st.popover("Cài đặt", use_container_width=True):
                 st.markdown("#### Luật kiểm soát của bạn")
                 st.session_state["high_val"] = st.number_input(
                     "Khoản chi từ bao nhiêu tiền trở lên bắt buộc phải hỏi bạn duyệt? (VNĐ)",
@@ -977,11 +988,13 @@ with h_right:
                         st.session_state.pop(k, None)
                     st.rerun()
 
+subtitle_slot = st.empty()
+
 conf_thresh = float(st.session_state["conf_thresh"])
 high_val = int(st.session_state["high_val"])
 
 if is_guest:
-    g_l, g_r = st.columns([3.2, 1], vertical_alignment="center")
+    g_l, g_r = st.columns([2.5, 1.15], vertical_alignment="center")
     with g_l:
         st.markdown(
             '<div class="takeaway-box warn"><b>Bạn đang ở phiên dùng thử riêng.</b> Mọi thao tác chỉ ảnh hưởng tới phiên của bạn, '
@@ -1412,9 +1425,9 @@ st.markdown(f'<div class="kpi-grid-4">{cards4}</div>', unsafe_allow_html=True)
 cur_step = int(st.session_state.get("nav_step", 1))
 nav_labels = [
     (1, "1. Tiêu lố ở đâu?"),
-    (2, f"2. Duyệt khoản đáng ngờ ({review_count})"),
-    (3, f"3. Đòi hóa đơn & Bắt lách luật ({audit_flag_count})"),
-    (4, "4. Két tiền trụ mấy tháng?"),
+    (2, f"2. Duyệt khoản ({review_count})"),
+    (3, f"3. Thuế & Lách luật ({audit_flag_count})"),
+    (4, "4. Két tiền 6 tháng"),
     (5, "5. Tải Excel sạch"),
 ]
 nav_cols = st.columns(5)
@@ -1535,17 +1548,18 @@ if cur_step == 1:
         )
         prog_df = df_b[(df_b["Han_Muc_VND"] > 0) | (df_b["Thuc_Chi"] > 0)][["Ten_Nhom", "Ty_Le_%", "Canh_Bao", "Thuc_Chi", "Han_Muc_VND"]].copy()
         prog_df["Nhãn"] = prog_df.apply(
-            lambda r: f"{r['Ty_Le_%']:.1f}% (Đã tiêu {r['Thuc_Chi']/1e6:,.1f} / Trần {r['Han_Muc_VND']/1e6:,.1f} tr)"
-            if r["Han_Muc_VND"] > 0 else f"Đã tiêu {r['Thuc_Chi']/1e6:,.2f} tr (Chưa đặt trần)",
+            lambda r: f"{r['Ty_Le_%']:.0f}% · {r['Thuc_Chi']/1e6:,.1f}/{r['Han_Muc_VND']/1e6:,.1f} tr"
+            if r["Han_Muc_VND"] > 0 else f"Đã tiêu {r['Thuc_Chi']/1e6:,.2f} tr",
             axis=1,
         )
         color_scale = alt.Scale(
             domain=["Đỏ (Vượt ngân sách)", "Vàng (Sắp vượt)", "Xanh (An toàn)", "Chưa đặt ngân sách"],
             range=["#DC2626", "#F59E0B", "#16A34A", "#94A3B8"],
         )
+        max_pct = float(prog_df["Ty_Le_%"].max()) if not prog_df.empty else 100.0
         base = alt.Chart(prog_df).encode(
             x=alt.X("Ty_Le_%:Q", title="Phần trăm hạn mức đã dùng (%)",
-                    scale=alt.Scale(domain=[0, max(155, float(prog_df["Ty_Le_%"].max()) + 48)]),
+                    scale=alt.Scale(domain=[0, max(170, max_pct * 1.48)]),
                     axis=alt.Axis(labelFontSize=12.5, titleFontSize=13.5)),
             y=alt.Y("Ten_Nhom:N", sort="-x", title=None, axis=alt.Axis(labelLimit=230, labelFontSize=13.5)),
         )
