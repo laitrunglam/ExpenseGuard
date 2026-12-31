@@ -79,10 +79,20 @@ def _sb_request(method: str, table: str, params: str = "", payload=None, merge_d
         "Prefer": prefer,
     }
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw = resp.read().decode("utf-8")
-        return json.loads(raw) if raw else []
+    last_err = None
+    for attempt in range(3):
+        req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else []
+        except (urllib.error.URLError, TimeoutError, OSError) as err:
+            last_err = err
+            if attempt < 2:
+                import time
+                time.sleep(0.6 * (attempt + 1))
+                continue
+            raise last_err
 
 
 # ---------------------------------------------------------------------------

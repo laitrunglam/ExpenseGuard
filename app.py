@@ -18,7 +18,7 @@ import parsers as _par_mod
 import exporter as _exp_mod
 import advanced_analytics as _adv_mod
 
-_APP_MODULE_REV = "2026.12.30.v4"
+_APP_MODULE_REV = "2026.12.31.v1"
 for _mod in (_engine_mod, _db_mod, _par_mod, _exp_mod, _adv_mod):
     if getattr(_mod, "_LOADED_REV", None) != _APP_MODULE_REV:
         importlib.reload(_mod)
@@ -813,11 +813,11 @@ if "user" not in st.session_state or not st.session_state["user"]:
 user = st.session_state["user"]
 user_id = int(user["id"])
 
-# Tài khoản mới / khách dùng thử: nạp sẵn 3 bộ dữ liệu mẫu để bấm thử ngay
+# Chỉ phiên Khách dùng thử mới tự nạp sẵn 3 bộ mẫu; tài khoản đăng ký riêng bắt đầu sạch (0 sổ)
 reports_list = list_user_reports(user_id)
 is_guest = is_guest_email(user.get("email", ""))
-if not reports_list:
-    with st.spinner("Đang chuẩn bị sẵn 3 bộ dữ liệu mẫu cho bạn..."):
+if not reports_list and is_guest:
+    with st.spinner("Đang chuẩn bị sẵn 3 bộ dữ liệu mẫu cho phiên dùng thử..."):
         new_rid = seed_sample_reports(user_id)
     if new_rid:
         st.session_state["active_report_id"] = new_rid
@@ -856,6 +856,8 @@ with st.sidebar:
         st.rerun()
 
     st.markdown("---")
+    if not reports_list:
+        st.caption("Chưa có sổ báo cáo nào. Hãy tải file sao kê/hóa đơn của bạn lên để bắt đầu.")
     for rep in reports_list:
         is_cur = rep["id"] == st.session_state.get("active_report_id") and not st.session_state.get("show_upload_panel", False)
         c_btn, c_del = st.columns([4.5, 1])
@@ -866,7 +868,7 @@ with st.sidebar:
                 st.session_state["show_upload_panel"] = False
                 st.rerun()
         with c_del:
-            if len(reports_list) > 1 and st.button("×", key=f"del_rep_{rep['id']}", help="Xóa báo cáo này"):
+            if st.button("×", key=f"del_rep_{rep['id']}", help="Xóa báo cáo này"):
                 delete_report(rep["id"], user_id)
                 if st.session_state.get("active_report_id") == rep["id"]:
                     st.session_state["active_report_id"] = None
@@ -1168,7 +1170,89 @@ if st.session_state.get("show_upload_panel", False):
 active_rid = st.session_state.get("active_report_id")
 active_rep = get_report(active_rid, user_id) if active_rid else None
 if not active_rep:
-    st.warning("Chưa có sổ báo cáo nào. Hãy bấm '+ Tải file sao kê / hóa đơn mới' ở thanh bên trái.")
+    subtitle_slot.markdown(
+        '<div class="eg-subtitle">Không gian làm việc riêng của bạn · <b>Chưa có sổ báo cáo nào</b></div>',
+        unsafe_allow_html=True,
+    )
+    if st.session_state.get("show_story6_banner", False):
+        st.markdown(render_6row_explainer_html(), unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="step-panel" style="padding:28px 32px;margin-top:14px">'
+        f'<div class="sec-h" style="font-size:1.35rem;margin-bottom:6px">Chào mừng {_html.escape(user.get("full_name") or "bạn")}! Không gian tài chính của bạn đã sẵn sàng.</div>'
+        '<div class="sec-sub" style="font-size:0.96rem;margin-bottom:14px">'
+        'Tài khoản riêng luôn bắt đầu sạch sẽ (không trộn sẵn dữ liệu mẫu của công ty khác). '
+        'Bạn có thể tải ngay bảng sao kê ngân hàng (Excel, CSV, PDF) hoặc ảnh chụp hóa đơn của công ty mình lên để kiểm tra.'
+        '</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    em_c1, em_c2 = st.columns([1.4, 1])
+    with em_c1:
+        if st.button("+ Tải file sao kê / hóa đơn công ty bạn lên ngay", type="primary", use_container_width=True, key="empty_up_btn"):
+            st.session_state["show_upload_panel"] = True
+            st.rerun()
+    with em_c2:
+        st.download_button(
+            "Tải File Excel mẫu chuẩn cấu trúc (.xlsx)",
+            data=build_excel_template_bytes(),
+            file_name="Mau_Chi_Tieu_ExpenseGuard.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True,
+            key="empty_dl_tpl",
+        )
+
+    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
+    st.markdown("**Chưa có sẵn file? Bạn có thể chủ động nạp 1 bộ dữ liệu mẫu để tập thao tác** *(có thể bấm × ở thanh bên trái để xóa bất cứ lúc nào)*:")
+    sp1, sp2, sp3 = st.columns(3)
+    with sp1:
+        if st.button("Nạp Ví dụ 6 dòng (Hiểu trong 30s)", use_container_width=True, key="empty_s6"):
+            st.session_state["active_report_id"] = ensure_mini_6row_report(user_id)
+            st.session_state["show_story6_banner"] = True
+            st.session_state["nav_step"] = 1
+            st.rerun()
+    with sp2:
+        if os.path.exists(DEFAULT_DATA) and st.button("Nạp Bộ mẫu Công ty SME (100 GD)", use_container_width=True, key="empty_s100"):
+            d_tx = pd.read_excel(DEFAULT_DATA, sheet_name="Giao_Dich_Chi")
+            d_b = pd.read_excel(DEFAULT_DATA, sheet_name="Ngan_Sach")
+            rid = save_report(
+                user_id, "Công ty mẫu SME (100 GD)", "chi_phi_mau.xlsx",
+                float(d_tx["So_Tien"].sum()), float(d_b["Han_Muc_VND"].sum()),
+                "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+            )
+            st.session_state["active_report_id"] = rid
+            st.session_state["nav_step"] = 1
+            st.rerun()
+    with sp3:
+        if os.path.exists(FNB_DATA) and st.button("Nạp Bộ mẫu Quán F&B (12 GD)", use_container_width=True, key="empty_sfnb"):
+            with open(FNB_DATA, "rb") as f:
+                d_tx, d_b = parse_excel_or_csv(f.read(), "chi_phi_thang_12_FNB.xlsx", DEFAULT_DATA)
+            rid = save_report(
+                user_id, "Quán F&B tháng 12 (12 GD)", "chi_phi_thang_12_FNB.xlsx",
+                float(d_tx["So_Tien"].sum()), float(d_b["Han_Muc_VND"].sum()),
+                "Tạm tính", d_tx.to_dict("records"), d_b.to_dict("records"), {},
+            )
+            st.session_state["active_report_id"] = rid
+            st.session_state["nav_step"] = 1
+            st.rerun()
+
+    st.markdown(
+        f'<div class="eg-footer-full"><div class="ft-grid">'
+        f'<div><div class="ft-brand">ExpenseGuard</div>'
+        f'<div class="ft-line">Trợ lý AI kiểm soát chi tiêu, bảo vệ tiền thuế và dự báo két tiền dễ dùng cho mọi doanh nghiệp SME.</div>'
+        f'<div class="ft-line">Vận hành trực tuyến 24/7 trên Cloud · Động cơ {GEMINI_MODEL}</div></div>'
+        f'<div><div class="ft-title">Tác giả phát triển</div>'
+        f'<div class="ft-line"><b>{_html.escape(FOOTER_CONTACT["name"])}</b> – {_html.escape(FOOTER_CONTACT["role"])}</div>'
+        f'<div class="ft-line">Điện thoại: <a href="tel:{FOOTER_CONTACT["phone"]}">{FOOTER_CONTACT["phone"]}</a></div>'
+        f'<div class="ft-line">Email: <a href="mailto:{FOOTER_CONTACT["email"]}">{FOOTER_CONTACT["email"]}</a></div></div>'
+        f'<div><div class="ft-title">Đơn vị công tác</div>'
+        f'<div class="ft-line"><b>{_html.escape(FOOTER_CONTACT["org"])}</b></div>'
+        f'<div class="ft-line">Chương trình R&amp;D năng lực Giảng viên CNTT</div>'
+        f'<div class="ft-line">Lĩnh vực: Tài chính – Kế toán</div></div>'
+        f'</div><div class="ft-bottom"><span>© 2026 ExpenseGuard · {_html.escape(FOOTER_CONTACT["org"])}</span>'
+        f'<span>Thiết kế tối ưu trải nghiệm dễ hiểu cho người mới</span></div></div>',
+        unsafe_allow_html=True,
+    )
     st.stop()
 
 df_tx = pd.DataFrame(json.loads(active_rep["tx_json"]))
